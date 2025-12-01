@@ -273,6 +273,7 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
   const [selectedMessage, setSelectedMessage] = useState<MessageStep | null>(null);
   const [completedPhases, setCompletedPhases] = useState<number[]>([]);
   const [flowchartStep, setFlowchartStep] = useState(0);
+  const [flowchartComplete, setFlowchartComplete] = useState(false);
 
   const currentPhaseData = phases[currentPhase];
   const visibleMessages = currentPhaseData.messages.slice(0, currentStep + 1);
@@ -282,10 +283,15 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
       setCurrentStep(currentStep + 1);
     } else {
       // Phase complete
-      if (!completedPhases.includes(currentPhase)) {
-        setCompletedPhases([...completedPhases, currentPhase]);
-      }
-      if (currentPhase < phases.length - 1) {
+      if (currentPhase === phases.length - 1) {
+        // Last phase - mark all phases as complete
+        setCompletedPhases([0, 1, 2]);
+      } else {
+        // Mark current phase and move to next
+        const newCompletedPhases = completedPhases.includes(currentPhase)
+          ? completedPhases
+          : [...completedPhases, currentPhase];
+        setCompletedPhases(newCompletedPhases);
         setCurrentPhase(currentPhase + 1);
         setCurrentStep(0);
         setSelectedMessage(null);
@@ -302,14 +308,21 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
   const handleFlowchartNext = () => {
     if (flowchartStep < lifecycleSteps.length - 1) {
       setFlowchartStep(flowchartStep + 1);
+    } else {
+      // Flowchart complete
+      setFlowchartComplete(true);
     }
   };
 
   const handleFlowchartReset = () => {
     setFlowchartStep(0);
+    setFlowchartComplete(false);
   };
 
   const allPhasesComplete = completedPhases.length === phases.length;
+  const isSequenceLastStep = currentPhase === phases.length - 1 && currentStep === currentPhaseData.messages.length - 1;
+  const isFlowchartLastStep = flowchartStep >= lifecycleSteps.length - 1;
+  const canComplete = allPhasesComplete || flowchartComplete;
 
   const getTypeColor = (type: string) => {
     switch (type) {
@@ -499,10 +512,10 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
                 </span>
                 <button
                   onClick={handleNextStep}
-                  disabled={currentPhase === phases.length - 1 && currentStep === currentPhaseData.messages.length - 1}
+                  disabled={allPhasesComplete}
                   className="bg-brand-600 text-white px-4 py-2 rounded-lg font-medium flex items-center gap-2 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  {currentPhase === phases.length - 1 && currentStep === currentPhaseData.messages.length - 1
+                  {isSequenceLastStep
                     ? '完成'
                     : currentStep === currentPhaseData.messages.length - 1
                       ? '下一阶段'
@@ -626,10 +639,10 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
                 </span>
                 <button
                   onClick={handleFlowchartNext}
-                  disabled={flowchartStep >= lifecycleSteps.length - 1}
+                  disabled={flowchartComplete}
                   className="bg-brand-600 text-white px-4 py-2 rounded-lg font-medium flex items-center gap-2 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  下一步
+                  {isFlowchartLastStep ? '完成' : '下一步'}
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -639,7 +652,7 @@ export const SequenceDiagramLesson: React.FC<MCPComponentProps> = ({ onComplete 
       </AnimatePresence>
 
       {/* Complete Button */}
-      {allPhasesComplete && (
+      {canComplete && (
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
