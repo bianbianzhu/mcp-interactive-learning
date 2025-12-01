@@ -159,7 +159,7 @@ export const ArchitectureLesson: React.FC<MCPComponentProps> = ({
         onClick={onComplete}
         className="bg-brand-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-brand-700 transition-all mt-4"
       >
-        去实践：如何使用？
+        具体的生命周期是什么？
       </button>
     </div>
   );
